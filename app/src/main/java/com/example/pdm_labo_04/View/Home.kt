@@ -23,8 +23,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,7 +42,7 @@ import com.example.pdm_labo_04.ViewModel.GeneralViewModel
 @Composable
 fun Greeting(NavController: NavController.Companion, viewModel: GeneralViewModel) {
     var showDialog by remember { mutableStateOf(false) }
-    val taskList = remember { mutableStateListOf<Task>() }
+    val postList by viewModel.posts.collectAsState()
 
     Scaffold(
         topBar = {
@@ -55,8 +55,13 @@ fun Greeting(NavController: NavController.Companion, viewModel: GeneralViewModel
         }
     ) { paddingValues ->
         LazyColumn(modifier = Modifier.padding(paddingValues)) {
-            items(taskList){
-                    task ->
+            items(postList) { post ->
+                // Mapeamos Post a Task para reutilizar el componente visual TaskCard
+                val task = Task(
+                    id = post.id,
+                    title = post.title,
+                    description = post.content
+                )
                 TaskCard(task)
                 Spacer(modifier = Modifier.height(24.dp))
             }
@@ -66,19 +71,14 @@ fun Greeting(NavController: NavController.Companion, viewModel: GeneralViewModel
             CreateTask(
                 onDismiss = { showDialog = false },
                 onTaskCreated = { newTitle, newDescription ->
-                    val newTask = Task(
-                        id = taskList.size + 1,
-                        title = newTitle,
-                        description = newDescription
-                    )
-                    taskList.add(newTask)
+                    viewModel.addPost(newTitle, newDescription)
                     showDialog = false
                 }
             )
         }
-
     }
 }
+
 @Composable
 fun CreateTask(
     onDismiss: () -> Unit,
@@ -98,7 +98,8 @@ fun CreateTask(
         Column(
             modifier = Modifier
                 .wrapContentSize()
-                .background(Color.Black),
+                .background(Color.DarkGray) // Cambiado para que sea visible el texto
+                .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -106,7 +107,8 @@ fun CreateTask(
             Text(
                 text = "Nueva Tarea",
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(bottom = 16.dp)
+                modifier = Modifier.padding(bottom = 16.dp),
+                color = Color.White
             )
 
             OutlinedTextField(
@@ -129,12 +131,13 @@ fun CreateTask(
             Spacer(modifier = Modifier.height(24.dp))
 
             Row(
-                modifier = Modifier.padding(0.dp, 0.dp, 0.dp, 16.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
             ) {
                 Button(onClick = { onDismiss()}) {
                     Text(text = "Cerrar")
                 }
-
+                Spacer(modifier = Modifier.padding(4.dp))
                 Button(onClick = {
                     if (title.isNotBlank()){
                         onTaskCreated(title,description)
@@ -147,4 +150,3 @@ fun CreateTask(
         }
     }
 }
-
